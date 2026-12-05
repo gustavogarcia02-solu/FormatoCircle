@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FormatoCircle</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#2f6fde">
+<link rel="stylesheet" href="css/styles.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+if (window.pdfjsLib) {
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
+</head>
+<body>
+<header>
+  <h1><span class="logo"></span>FormatoCircle</h1>
+  <div class="tools">
+    <button type="button" class="pill" id="universalBtn" aria-expanded="false">Convertidor</button>
+    <button type="button" class="pill" id="install" hidden>Instalar app</button>
+    <button type="button" class="pill" id="palbtn" aria-label="Paleta de colores">Colores</button>
+    <button type="button" class="pill" id="theme" aria-label="Cambiar tema">Tema</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="wheel">
+      <svg class="ring" id="ring" viewBox="0 0 360 360" role="group" aria-label="Categorías de formatos"></svg>
+      <svg id="prog" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="bg" cx="50" cy="50" r="45"/>
+        <circle class="fg" id="fg" cx="50" cy="50" r="45"/>
+      </svg>
+      <div id="drop" tabindex="0" role="button" aria-label="Elegir o soltar un archivo">
+        <b id="dropT">Suelta tu archivo aquí</b>
+        <small id="dropS">o toca para elegirlo</small>
+      </div>
+      <input type="file" id="file" hidden multiple>
+    </div>
+    <p class="hint">Funciona en PC y celular. Procesamiento local en el navegador y conversión avanzada mediante el servidor cuando esté configurado.</p>
+  </section>
+
+  <section class="panel" id="actionsPanel" aria-live="polite">
+    <h2 id="pt">Elige una categoría</h2>
+    <p id="pd">Toca un sector del círculo o suelta un archivo para ver las herramientas disponibles.</p>
+    <div class="acts" id="acts" hidden></div>
+    <div class="status" id="st"></div>
+    <div class="share-bar" id="shareBar" hidden>
+      <span>Compartir último archivo:</span>
+      <button type="button" class="pill" id="btnShareNative">Compartir</button>
+      <a class="pill" id="btnShareWhatsApp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a class="pill" id="btnShareGmail" target="_blank" rel="noopener noreferrer">Gmail</a>
+    </div>
+    <div class="rec" id="rec" hidden><span>Recientes:</span></div>
+    <div class="pal" id="pal" hidden></div>
+  </section>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/data.js"></script>
+<script src="converters/utils.js"></script>
+<script src="converters/zip.js"></script>
+<script src="converters/pdf.js"></script>
+<script src="converters/imagenes.js"></script>
+<script src="converters/documents.js"></script>
+<script src="js/universal.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
