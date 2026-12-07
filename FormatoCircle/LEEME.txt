@@ -1,0 +1,30 @@
+FormatoCircle Pro v2.0
+======================
+
+NOVEDADES
+- Ventana de trabajo independiente para cada herramienta: seleccionar archivos, elegir conversión, ver resultados, descargar e imprimir.
+- Convertidor universal que muestra destinos según la extensión reconocida.
+- PDF a Word (.docx) y PDF a Excel (.xlsx) mediante recuperación del texto seleccionable.
+- Word (.docx) a PDF, TXT y HTML.
+- Excel (.xls/.xlsx) a PDF, CSV, JSON y HTML.
+- CSV a Excel (.xlsx).
+- Imágenes JPG, PNG, WEBP y BMP a formatos compatibles y PDF.
+
+IMPORTANTE SOBRE LAS CONVERSIONES
+- PDF a Word y PDF a Excel recuperan texto y lo organizan; no reconstruyen fielmente el diseño, las columnas, fórmulas, gráficos o tablas complejas del original.
+- Los PDF escaneados como imagen requieren OCR. OCR no está incluido en esta versión, por lo que un escaneo puede generar un documento vacío o incompleto.
+- Word a PDF exporta el texto del DOCX; no conserva exactamente todas las fuentes, imágenes, encabezados, tablas o diseños complejos.
+- Excel a PDF exporta el contenido de las hojas; puede requerir ajustes si la hoja tiene muchas columnas.
+- Solo Word .docx es compatible. El antiguo .doc binario no está soportado.
+- Comprimir PDF vuelve a guardar/optimizar la estructura; no garantiza que el tamaño final sea menor.
+- ZIP empaqueta archivos; no convierte su contenido.
+
+REQUISITOS
+- Abrir index.html con Live Server o publicar en un hosting HTTPS.
+- Se necesita conexión a Internet para cargar PDF-Lib, PDF.js, SheetJS, Mammoth, jsPDF, AutoTable y docx desde sus CDN.
+- La aplicación procesa localmente en el navegador los archivos en las conversiones implementadas; no se suben a un servidor propio.
+- Permitir ventanas emergentes del navegador para imprimir.
+
+PRUEBAS
+- Se verificó la sintaxis JavaScript y la integridad del ZIP.
+- Las conversiones deben probarse en Chrome/Edge con archivos reales, especialmente PDF escaneados, hojas con muchas columnas y documentos grandes.
