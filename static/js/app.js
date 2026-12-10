@@ -48,6 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let selectedFile = null;
   let soundEnabled = true;
   let activePoll = null;
+  let smoothTimer = null;
   let currentPreviewUrl = null;
   let audioCtx = null;
 
@@ -55,6 +56,17 @@ document.addEventListener("DOMContentLoaded", () => {
   if (ringCircle) {
     ringCircle.style.strokeDasharray = `${CIRCUMFERENCE} ${CIRCUMFERENCE}`;
     ringCircle.style.strokeDashoffset = CIRCUMFERENCE;
+  }
+
+  function clearTimers() {
+    if (activePoll) {
+      clearInterval(activePoll);
+      activePoll = null;
+    }
+    if (smoothTimer) {
+      clearInterval(smoothTimer);
+      smoothTimer = null;
+    }
   }
 
   function playTone(freq = 520, duration = 0.08) {
@@ -171,7 +183,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function openSetupModalForFile(file) {
-    if (activePoll) clearInterval(activePoll);
+    clearTimers();
     selectedFile = file;
     const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
     const ext = (file.name.split(".").pop() || "ARCHIVO").toUpperCase();
@@ -202,8 +214,20 @@ document.addEventListener("DOMContentLoaded", () => {
     if (message && processMessage) processMessage.textContent = message;
   }
 
+  function startSmoothCrawl(startPct = 20, capPct = 88) {
+    if (smoothTimer) clearInterval(smoothTimer);
+    let current = startPct;
+    setProgressVisual(current, "Procesando archivo en el servidor...", "Procesando");
+    smoothTimer = setInterval(() => {
+      if (current < capPct) {
+        current = Math.min(capPct, current + 4);
+        setProgressVisual(current, "Procesando archivo en el servidor...", "Procesando");
+      }
+    }, 350);
+  }
+
   function showError(msg) {
-    if (activePoll) clearInterval(activePoll);
+    clearTimers();
     if (processTitle) processTitle.textContent = "No se pudo completar";
     if (processError) {
       processError.textContent = msg || "Ocurrió un error inesperado.";
@@ -213,7 +237,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function completeResult(data) {
-    if (activePoll) clearInterval(activePoll);
+    clearTimers();
     const filename = data.filename || "archivo_convertido";
     setProgressVisual(100, data.message || "¡Listo para descargar!", "Listo");
     if (processTitle) processTitle.textContent = "¡Listo para descargar!";
@@ -240,7 +264,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function switchToProgressMode(titleText) {
-    if (activePoll) clearInterval(activePoll);
+    clearTimers();
     if (processTag) processTag.textContent = "PROCESANDO EN SERVIDOR";
     if (setupStep) setupStep.hidden = true;
     if (progressStep) progressStep.hidden = false;
@@ -253,12 +277,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (previewBox) previewBox.hidden = true;
     if (previewFrame) previewFrame.src = "";
     currentPreviewUrl = null;
-    setProgressVisual(15, "Procesando solicitud...", "Iniciando");
     if (processScreen) processScreen.hidden = false;
+    startSmoothCrawl(15, 88);
   }
 
   function closeProcessScreen() {
-    if (activePoll) clearInterval(activePoll);
+    clearTimers();
     if (processScreen) processScreen.hidden = true;
     if (fileInput) fileInput.value = "";
   }
@@ -279,7 +303,11 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   function trackJob(jobId) {
-    let visualPct = 15;
+    if (smoothTimer) {
+      clearInterval(smoothTimer);
+      smoothTimer = null;
+    }
+    let visualPct = 20;
     activePoll = setInterval(async () => {
       try {
         const res = await fetch(`/api/job/${encodeURIComponent(jobId)}`);
@@ -306,9 +334,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function handleTaskResponse(res) {
     const contentType = res.headers.get("content-type") || "";
-    const data = contentType.includes("application/json")
-      ? await res.json()
-      : { error: await res.text() };
+    const rawText = await res.text();
+    let data = {};
+    if (contentType.includes("application/json")) {
+      try {
+        data = JSON.parse(rawText);
+      } catch (_) {
+        throw new Error("El servidor devolvió un JSON inválido.");
+      }
+    } else {
+      data = { error: rawText };
+    }
 
     if (!res.ok) {
       throw new Error(data.error || `Error del servidor (${res.status})`);
