@@ -10,7 +10,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const themeToggle = document.getElementById("themeToggle");
   const soundToggle = document.getElementById("soundToggle");
 
-  // Formularios URL
   const urlDownloadForm = document.getElementById("urlDownloadForm");
   const downloadUrlInput = document.getElementById("downloadUrlInput");
   const downloadTargetFormat = document.getElementById("downloadTargetFormat");
@@ -19,7 +18,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const webPdfUrlInput = document.getElementById("webPdfUrlInput");
   const fullPageCheck = document.getElementById("fullPageCheck");
 
-  // Segunda pantalla (Configuración + Progreso)
+  const toolForms = document.querySelectorAll(".tool-form");
+
   const processScreen = document.getElementById("processScreen");
   const processTag = document.getElementById("processTag");
   const closeProcessBtn = document.getElementById("closeProcessBtn");
@@ -49,23 +49,29 @@ document.addEventListener("DOMContentLoaded", () => {
   let soundEnabled = true;
   let activePoll = null;
   let currentPreviewUrl = null;
+  let audioCtx = null;
 
   const CIRCUMFERENCE = 2 * Math.PI * 64;
-  ringCircle.style.strokeDasharray = `${CIRCUMFERENCE} ${CIRCUMFERENCE}`;
-  ringCircle.style.strokeDashoffset = CIRCUMFERENCE;
+  if (ringCircle) {
+    ringCircle.style.strokeDasharray = `${CIRCUMFERENCE} ${CIRCUMFERENCE}`;
+    ringCircle.style.strokeDashoffset = CIRCUMFERENCE;
+  }
 
   function playTone(freq = 520, duration = 0.08) {
     if (!soundEnabled) return;
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
       osc.frequency.value = freq;
-      gain.gain.value = 0.05;
+      gain.gain.value = 0.04;
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(audioCtx.destination);
       osc.start();
-      osc.stop(ctx.currentTime + duration);
+      osc.stop(audioCtx.currentTime + duration);
     } catch (_) {}
   }
 
@@ -75,7 +81,6 @@ document.addEventListener("DOMContentLoaded", () => {
     soundToggle.setAttribute("aria-pressed", String(soundEnabled));
   });
 
-  // Fondo blanco por defecto; botón alterna a modo oscuro si lo desean
   themeToggle?.addEventListener("click", () => {
     document.body.classList.toggle("dark-theme");
     themeToggle.textContent = document.body.classList.contains("dark-theme") ? "☀️" : "🌙";
@@ -97,186 +102,228 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.classList.add("active");
       const cat = btn.dataset.cat;
       const cfg = categoryConfig[cat] || categoryConfig.pdf;
-      centerTitle.textContent = cfg.label;
-      targetFormat.value = cfg.defaultFormat;
+      if (centerTitle) centerTitle.textContent = cfg.label;
+      if (targetFormat && targetFormat.querySelector(`option[value="${cfg.defaultFormat}"]`)) {
+        targetFormat.value = cfg.defaultFormat;
+      }
       playTone(620, 0.06);
     });
   });
 
-  // Abrir selector de archivos al hacer clic en el centro del círculo o en el botón
-  browseBtn.addEventListener("click", () => fileInput.click());
-  centerDropBtn.addEventListener("click", () => fileInput.click());
-  changeFileBtn.addEventListener("click", () => fileInput.click());
+  browseBtn?.addEventListener("click", () => fileInput?.click());
+  centerDropBtn?.addEventListener("click", () => fileInput?.click());
+  changeFileBtn?.addEventListener("click", () => fileInput?.click());
 
-  fileInput.addEventListener("change", (e) => {
+  fileInput?.addEventListener("change", (e) => {
     if (e.target.files?.length) {
       openSetupModalForFile(e.target.files[0]);
     }
   });
 
-  // Arrastrar archivo directamente sobre el círculo central o toda la pantalla
-  ["dragenter", "dragover"].forEach((evt) => {
-    dropzone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      dropzone.classList.add("dragging");
-      centerHint.innerHTML = "¡Suelta aquí para<br>abrir el conversor!";
+  if (dropzone) {
+    ["dragenter", "dragover"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragging");
+        if (centerHint) centerHint.innerHTML = "¡Suelta aquí para<br>abrir el conversor!";
+      });
     });
-  });
 
-  ["dragleave", "drop"].forEach((evt) => {
-    dropzone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      dropzone.classList.remove("dragging");
-      centerHint.innerHTML = "Arrastra tu archivo aquí<br>o haz clic para subir";
+    ["dragleave", "drop"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragging");
+        if (centerHint) centerHint.innerHTML = "Arrastra tu archivo aquí<br>o haz clic para subir";
+      });
     });
-  });
 
-  dropzone.addEventListener("drop", (e) => {
-    if (e.dataTransfer.files?.length) {
-      openSetupModalForFile(e.dataTransfer.files[0]);
-    }
-  });
+    dropzone.addEventListener("drop", (e) => {
+      if (e.dataTransfer?.files?.length) {
+        openSetupModalForFile(e.dataTransfer.files[0]);
+      }
+    });
+  }
 
-  // También permitir soltar en cualquier parte de la ventana
   window.addEventListener("dragover", (e) => e.preventDefault());
   window.addEventListener("drop", (e) => {
     e.preventDefault();
-    if (e.dataTransfer.files?.length && processScreen.hidden) {
+    if (e.dataTransfer?.files?.length && processScreen?.hidden) {
       openSetupModalForFile(e.dataTransfer.files[0]);
     }
   });
 
   function suggestFormatByExtension(filename) {
-    const ext = filename.split(".").pop().toLowerCase();
+    if (!targetFormat) return;
+    const ext = (filename.split(".").pop() || "").toLowerCase();
+    let candidate = null;
     if (["jpg", "jpeg", "png", "webp", "bmp", "gif", "tiff"].includes(ext)) {
-      targetFormat.value = ext === "png" ? "jpg" : "png";
+      candidate = ext === "png" ? "jpg" : "png";
     } else if (["doc", "docx", "odt", "rtf"].includes(ext)) {
-      targetFormat.value = "pdf";
+      candidate = "pdf";
     } else if (["xls", "xlsx", "csv", "ods"].includes(ext)) {
-      targetFormat.value = ext === "csv" ? "xlsx" : "pdf";
-    } else if (["mp4", "mov", "avi", "mkv", "webm"].includes(ext)) {
-      targetFormat.value = "mp3";
-    } else if (["mp3", "wav", "ogg", "m4a", "flac"].includes(ext)) {
-      targetFormat.value = "mp3";
+      candidate = ext === "csv" ? "xlsx" : "pdf";
     } else if (ext === "pdf") {
-      targetFormat.value = "docx";
+      candidate = "docx";
+    }
+    if (candidate && targetFormat.querySelector(`option[value="${candidate}"]`)) {
+      targetFormat.value = candidate;
     }
   }
 
-  // Abre la SEGUNDA PANTALLA inmediatamente cuando arrastran o seleccionan un archivo
   function openSetupModalForFile(file) {
     if (activePoll) clearInterval(activePoll);
     selectedFile = file;
     const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
     const ext = (file.name.split(".").pop() || "ARCHIVO").toUpperCase();
 
-    modalFileName.textContent = file.name;
-    modalFileMeta.textContent = `${sizeMB} MB · Formato detectado: ${ext}`;
+    if (modalFileName) modalFileName.textContent = file.name;
+    if (modalFileMeta) modalFileMeta.textContent = `${sizeMB} MB · Formato detectado: ${ext}`;
     suggestFormatByExtension(file.name);
 
-    processTag.textContent = "SEGUNDA PANTALLA · CONFIGURAR CONVERSIÓN";
-    setupStep.hidden = false;
-    progressStep.hidden = true;
-    processError.hidden = true;
-    processScreen.hidden = false;
+    if (processTag) processTag.textContent = "CONFIGURAR Y CONVERTIR ARCHIVO";
+    if (setupStep) setupStep.hidden = false;
+    if (progressStep) progressStep.hidden = true;
+    if (processError) {
+      processError.hidden = true;
+      processError.textContent = "";
+    }
+    if (processScreen) processScreen.hidden = false;
     playTone(580, 0.08);
   }
 
   function setProgressVisual(pct, message, subText = "Convirtiendo") {
     const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
-    percentNumber.textContent = `${safePct}%`;
-    ringSub.textContent = safePct >= 100 ? "Completado" : subText;
-    linearBar.style.width = `${safePct}%`;
-    const offset = CIRCUMFERENCE - (safePct / 100) * CIRCUMFERENCE;
-    ringCircle.style.strokeDashoffset = offset;
-    if (message) processMessage.textContent = message;
+    if (percentNumber) percentNumber.textContent = `${safePct}%`;
+    if (ringSub) ringSub.textContent = safePct >= 100 ? "Completado" : subText;
+    if (linearBar) linearBar.style.width = `${safePct}%`;
+    if (ringCircle) {
+      ringCircle.style.strokeDashoffset = CIRCUMFERENCE - (safePct / 100) * CIRCUMFERENCE;
+    }
+    if (message && processMessage) processMessage.textContent = message;
+  }
+
+  function showError(msg) {
+    if (activePoll) clearInterval(activePoll);
+    if (processTitle) processTitle.textContent = "No se pudo completar";
+    if (processError) {
+      processError.textContent = msg || "Ocurrió un error inesperado.";
+      processError.hidden = false;
+    }
+    playTone(220, 0.2);
+  }
+
+  function completeResult(data) {
+    if (activePoll) clearInterval(activePoll);
+    const filename = data.filename || "archivo_convertido";
+    setProgressVisual(100, data.message || "¡Listo para descargar!", "Listo");
+    if (processTitle) processTitle.textContent = "¡Listo para descargar!";
+
+    if (finalDownloadBtn) {
+      finalDownloadBtn.href = data.download_url || "#";
+      finalDownloadBtn.setAttribute("download", filename);
+      finalDownloadBtn.textContent = `⬇ Descargar ${filename}`;
+    }
+
+    currentPreviewUrl = data.preview_url || null;
+    if (previewBox) previewBox.hidden = true;
+    if (previewFrame) previewFrame.src = "";
+    if (togglePreviewBtn) {
+      const ext = (filename.split(".").pop() || "").toLowerCase();
+      const canPreview = Boolean(currentPreviewUrl) &&
+        ["pdf", "png", "jpg", "jpeg", "webp", "html", "txt", "csv", "json"].includes(ext);
+      togglePreviewBtn.hidden = !canPreview;
+      togglePreviewBtn.textContent = "👁 Ver contenido generado";
+    }
+
+    if (processActions) processActions.hidden = false;
+    playTone(780, 0.14);
   }
 
   function switchToProgressMode(titleText) {
     if (activePoll) clearInterval(activePoll);
-    processTag.textContent = "PROCESANDO EN SERVIDOR";
-    setupStep.hidden = true;
-    progressStep.hidden = false;
-    processTitle.textContent = titleText;
-    processActions.hidden = true;
-    processError.hidden = true;
-    previewBox.hidden = true;
-    previewFrame.src = "";
+    if (processTag) processTag.textContent = "PROCESANDO EN SERVIDOR";
+    if (setupStep) setupStep.hidden = true;
+    if (progressStep) progressStep.hidden = false;
+    if (processTitle) processTitle.textContent = titleText;
+    if (processActions) processActions.hidden = true;
+    if (processError) {
+      processError.hidden = true;
+      processError.textContent = "";
+    }
+    if (previewBox) previewBox.hidden = true;
+    if (previewFrame) previewFrame.src = "";
     currentPreviewUrl = null;
-    setProgressVisual(5, "Iniciando proceso en el servidor...", "Iniciando");
-    processScreen.hidden = false;
+    setProgressVisual(15, "Procesando solicitud...", "Iniciando");
+    if (processScreen) processScreen.hidden = false;
   }
 
   function closeProcessScreen() {
     if (activePoll) clearInterval(activePoll);
-    processScreen.hidden = true;
-    fileInput.value = "";
+    if (processScreen) processScreen.hidden = true;
+    if (fileInput) fileInput.value = "";
   }
 
-  closeProcessBtn.addEventListener("click", closeProcessScreen);
-  newTaskBtn.addEventListener("click", closeProcessScreen);
+  closeProcessBtn?.addEventListener("click", closeProcessScreen);
+  newTaskBtn?.addEventListener("click", closeProcessScreen);
 
-  togglePreviewBtn.addEventListener("click", () => {
-    if (!currentPreviewUrl) return;
+  togglePreviewBtn?.addEventListener("click", () => {
+    if (!currentPreviewUrl || !previewBox || !previewFrame) return;
     if (previewBox.hidden) {
       previewFrame.src = currentPreviewUrl;
       previewBox.hidden = false;
-      togglePreviewBtn.textContent = "🙈 Ocultar vista previa";
+      if (togglePreviewBtn) togglePreviewBtn.textContent = "🙈 Ocultar vista previa";
     } else {
       previewBox.hidden = true;
-      togglePreviewBtn.textContent = "👁 Ver contenido generado";
+      if (togglePreviewBtn) togglePreviewBtn.textContent = "👁 Ver contenido generado";
     }
   });
 
   function trackJob(jobId) {
-    let visualPct = 8;
+    let visualPct = 15;
     activePoll = setInterval(async () => {
       try {
-        const res = await fetch(`/api/job/${jobId}`);
+        const res = await fetch(`/api/job/${encodeURIComponent(jobId)}`);
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Error consultando estado");
 
-        const serverPct = data.progress || visualPct;
+        const serverPct = Number(data.progress) || visualPct;
         visualPct = Math.max(visualPct, serverPct);
         if (data.status === "running" && visualPct < 92) {
-          visualPct = Math.min(92, visualPct + 3);
+          visualPct = Math.min(92, visualPct + 4);
         }
-
         setProgressVisual(visualPct, data.message, "Procesando");
 
         if (data.status === "done") {
-          clearInterval(activePoll);
-          setProgressVisual(100, data.message || "¡Conversión terminada al 100%!", "Listo");
-          processTitle.textContent = "¡Listo para descargar!";
-          finalDownloadBtn.href = data.download_url;
-          finalDownloadBtn.setAttribute("download", data.filename || "archivo");
-          finalDownloadBtn.textContent = `⬇ Descargar ${data.filename || "archivo"}`;
-          currentPreviewUrl = data.preview_url;
-
-          const ext = (data.filename || "").split(".").pop().toLowerCase();
-          const canPreview = ["pdf", "png", "jpg", "jpeg", "webp", "html", "txt"].includes(ext);
-          togglePreviewBtn.hidden = !canPreview;
-
-          processActions.hidden = false;
-          playTone(780, 0.14);
+          completeResult(data);
         } else if (data.status === "error") {
-          clearInterval(activePoll);
-          processTitle.textContent = "No se pudo completar";
-          processError.textContent = data.error || "Ocurrió un error inesperado.";
-          processError.hidden = false;
-          playTone(220, 0.2);
+          showError(data.error || "Error durante la conversión.");
         }
       } catch (err) {
-        clearInterval(activePoll);
-        processError.textContent = err.message;
-        processError.hidden = false;
+        showError(err.message);
       }
     }, 650);
   }
 
-  // Botón dentro de la segunda pantalla para iniciar la conversión
-  startConvertBtn.addEventListener("click", async () => {
-    if (!selectedFile) return;
+  async function handleTaskResponse(res) {
+    const contentType = res.headers.get("content-type") || "";
+    const data = contentType.includes("application/json")
+      ? await res.json()
+      : { error: await res.text() };
+
+    if (!res.ok) {
+      throw new Error(data.error || `Error del servidor (${res.status})`);
+    }
+    if (data.status === "done" || data.download_url) {
+      completeResult(data);
+    } else if (data.job_id) {
+      trackJob(data.job_id);
+    } else {
+      throw new Error("Respuesta inesperada del servidor.");
+    }
+  }
+
+  startConvertBtn?.addEventListener("click", async () => {
+    if (!selectedFile || !targetFormat) return;
     const fmt = targetFormat.value;
     switchToProgressMode(`Convirtiendo ${selectedFile.name} → .${fmt.toUpperCase()}`);
 
@@ -286,19 +333,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
       const res = await fetch("/api/convert", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Error al subir archivo");
-      trackJob(data.job_id);
+      await handleTaskResponse(res);
     } catch (err) {
-      processError.textContent = err.message;
-      processError.hidden = false;
+      showError(err.message);
     }
   });
 
-  // Descargar / convertir desde link
-  urlDownloadForm.addEventListener("submit", async (e) => {
+  urlDownloadForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const url = downloadUrlInput.value.trim();
+    const url = (downloadUrlInput?.value || "").trim();
     if (!url) return;
     switchToProgressMode("Descargando y procesando enlace...");
     try {
@@ -307,39 +350,51 @@ document.addEventListener("DOMContentLoaded", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           url,
-          target_format: downloadTargetFormat.value,
+          target_format: downloadTargetFormat?.value || "auto",
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Error al procesar enlace");
-      trackJob(data.job_id);
+      await handleTaskResponse(res);
     } catch (err) {
-      processError.textContent = err.message;
-      processError.hidden = false;
+      showError(err.message);
     }
   });
 
-  // Sistema web / página web completa a PDF
-  webPdfForm.addEventListener("submit", async (e) => {
+  webPdfForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const url = webPdfUrlInput.value.trim();
+    const url = (webPdfUrlInput?.value || "").trim();
     if (!url) return;
-    switchToProgressMode("Transformando Sistema Web a PDF completo...");
+    switchToProgressMode("Transformando página web a PDF...");
     try {
       const res = await fetch("/api/web-to-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           url,
-          full_page: fullPageCheck.checked,
+          full_page: Boolean(fullPageCheck?.checked),
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Error al convertir web a PDF");
-      trackJob(data.job_id);
+      await handleTaskResponse(res);
     } catch (err) {
-      processError.textContent = err.message;
-      processError.hidden = false;
+      showError(err.message);
     }
+  });
+
+  toolForms.forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const toolName = form.dataset.tool || "";
+      const titleText = form.dataset.title || "Procesando herramienta...";
+      switchToProgressMode(titleText);
+
+      const fd = new FormData(form);
+      fd.append("tool", toolName);
+
+      try {
+        const res = await fetch("/api/tool", { method: "POST", body: fd });
+        await handleTaskResponse(res);
+      } catch (err) {
+        showError(err.message);
+      }
+    });
   });
 });

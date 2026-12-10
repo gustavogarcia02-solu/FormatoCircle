@@ -11,10 +11,8 @@
 <header class="topbar">
   <a class="brand" href="/"><span class="brand-mark">◉</span> FormatoCircle <b>PRO</b></a>
   <div class="top-actions">
-    <span class="cap-badge" title="Motores activos">
-      {{ "LO ✓" if capabilities.libreoffice else "LO ✕" }} ·
-      {{ "FFmpeg ✓" if capabilities.ffmpeg else "FFmpeg ✕" }} ·
-      {{ "WebPDF ✓" if capabilities.playwright else "WebPDF Lite" }}
+    <span class="cap-badge" title="Entorno de ejecución">
+      {{ "Vercel Serverless ✓" if capabilities.vercel else ("LO ✓" if capabilities.libreoffice else "LO ✕") }}
     </span>
     <button id="soundToggle" class="ghost" type="button" aria-pressed="true" aria-label="Alternar sonido">🔊</button>
     <button id="themeToggle" class="ghost" type="button" aria-label="Cambiar tema">🌙</button>
@@ -63,7 +61,7 @@
         <button id="browseBtn" class="primary big-upload-btn" type="button">
           📁 Seleccionar o arrastrar archivo
         </button>
-        <p class="hub-meta">Soporta hasta 250 MB · Documentos, Imágenes, Audio, Video y Comprimidos</p>
+        <p class="hub-meta">Soporta hasta 25 MB en Vercel · Documentos, Imágenes, Datos y Comprimidos</p>
       </div>
     </div>
   </section>
@@ -76,18 +74,20 @@
         <div>
           <p class="eyebrow">DESCARGADOR UNIVERSAL DE ENLACES</p>
           <h2>Subir link de archivo o plataforma</h2>
-          <p>Pega cualquier enlace público (documentos, imágenes, audio o video) y elige en qué formato descargarlo.</p>
+          <p>Pega cualquier enlace público y elige en qué formato descargarlo.</p>
         </div>
       </div>
       <form id="urlDownloadForm" class="url-form-stacked">
-        <input id="downloadUrlInput" type="url" placeholder="https://ejemplo.com/archivo o enlace de plataforma..." required>
+        <input id="downloadUrlInput" type="url" placeholder="https://ejemplo.com/archivo.pdf o enlace público..." required>
         <div class="inline-row">
           <select id="downloadTargetFormat">
             <option value="auto">Formato original (Auto)</option>
-            <option value="mp4">Video MP4 (.mp4)</option>
-            <option value="mp3">Audio MP3 (.mp3)</option>
-            <option value="wav">Audio WAV (.wav)</option>
             <option value="pdf">Documento PDF (.pdf)</option>
+            <option value="docx">Word (.docx)</option>
+            <option value="xlsx">Excel (.xlsx)</option>
+            <option value="csv">CSV (.csv)</option>
+            <option value="txt">Texto Plano (.txt)</option>
+            <option value="html">Página Web (.html)</option>
             <option value="jpg">Imagen JPG (.jpg)</option>
             <option value="png">Imagen PNG (.png)</option>
             <option value="zip">Archivo ZIP (.zip)</option>
@@ -101,17 +101,17 @@
       <div class="url-head">
         <div class="url-icon web-icon">🌐</div>
         <div>
-          <p class="eyebrow">CAPTURA INTEGRAL WEB → PDF</p>
-          <h2>Convertir Sistema Web o Página a PDF</h2>
-          <p>Renderiza toda la interfaz, tablas, estilos y contenido desplazable de una página o sistema web público en un PDF completo.</p>
+          <p class="eyebrow">CAPTURA WEB → PDF</p>
+          <h2>Convertir Página o Contenido Web a PDF</h2>
+          <p>Descarga el contenido de una página web pública y lo genera como archivo PDF descargable.</p>
         </div>
       </div>
       <form id="webPdfForm" class="url-form-stacked">
-        <input id="webPdfUrlInput" type="url" placeholder="https://tusistemaweb.com/reporte" required>
+        <input id="webPdfUrlInput" type="url" placeholder="https://ejemplo.com/articulo" required>
         <div class="inline-row">
           <label class="check-label">
             <input id="fullPageCheck" type="checkbox" checked>
-            Capturar página completa con scroll
+            Procesar contenido completo
           </label>
           <button class="primary accent-btn" type="submit">Transformar Web a PDF</button>
         </div>
@@ -119,10 +119,105 @@
     </article>
   </section>
 
+  <!-- SECCIÓN 3: HERRAMIENTAS RÁPIDAS -->
+  <section class="tools-section">
+    <div class="section-heading-row">
+      <div>
+        <p class="eyebrow">HERRAMIENTAS ESPECIALES</p>
+        <h2>Quitar marca de agua, fondo, unir/cortar PDF y formato DNI</h2>
+      </div>
+    </div>
 
+    <div class="tools-grid">
+      <article class="tool-card">
+        <h3>🧼 Quitar marca de agua</h3>
+        <p>Limpia marcas de agua claras o semitransparentes en imágenes.</p>
+        <form class="tool-form" data-tool="remove_watermark" data-title="Quitando marca de agua...">
+          <input type="file" name="file" accept="image/*" required>
+          <label class="mini-label">Intensidad de limpieza:
+            <select name="strength">
+              <option value="16">Suave</option>
+              <option value="24" selected>Media</option>
+              <option value="40">Alta</option>
+            </select>
+          </label>
+          <button class="primary" type="submit">Quitar marca de agua</button>
+        </form>
+      </article>
+
+      <article class="tool-card">
+        <h3>✂️ Quitar fondo</h3>
+        <p>Recorta el fondo de una imagen para dejarlo transparente o blanco.</p>
+        <form class="tool-form" data-tool="remove_bg" data-title="Eliminando fondo de imagen...">
+          <input type="file" name="file" accept="image/*" required>
+          <label class="mini-label">Fondo resultante:
+            <select name="bg_color">
+              <option value="transparent" selected>Transparente (.png)</option>
+              <option value="white">Fondo blanco (.jpg)</option>
+            </select>
+          </label>
+          <button class="primary" type="submit">Quitar fondo</button>
+        </form>
+      </article>
+
+      <article class="tool-card">
+        <h3>📎 Unir / combinar PDF</h3>
+        <p>Selecciona 2 o más archivos PDF para unirlos en uno solo.</p>
+        <form class="tool-form" data-tool="merge_pdf" data-title="Combinando archivos PDF...">
+          <input type="file" name="files" accept="application/pdf,.pdf" multiple required>
+          <button class="primary" type="submit">Unir PDFs</button>
+        </form>
+      </article>
+
+      <article class="tool-card">
+        <h3>✂️ Cortar / extraer PDF</h3>
+        <p>Indica páginas o rangos a conservar (ej: <code>1-3, 5</code>).</p>
+        <form class="tool-form" data-tool="cut_pdf" data-title="Cortando páginas del PDF...">
+          <input type="file" name="file" accept="application/pdf,.pdf" required>
+          <input type="text" name="pages" value="1-2" placeholder="Ej: 1-2 o 1,3,5" required>
+          <button class="primary" type="submit">Cortar PDF</button>
+        </form>
+      </article>
+
+      <article class="tool-card">
+        <h3>📐 Cortar imagen</h3>
+        <p>Recorta bordes de una foto por porcentaje (0% a 100%).</p>
+        <form class="tool-form" data-tool="crop_image" data-title="Recortando imagen...">
+          <input type="file" name="file" accept="image/*" required>
+          <div class="mini-2col">
+            <input type="number" name="left_pct" min="0" max="90" value="5" placeholder="Izq %">
+            <input type="number" name="right_pct" min="10" max="100" value="95" placeholder="Der %">
+            <input type="number" name="top_pct" min="0" max="90" value="5" placeholder="Arr %">
+            <input type="number" name="bottom_pct" min="10" max="100" value="95" placeholder="Aba %">
+          </div>
+          <button class="primary" type="submit">Recortar imagen</button>
+        </form>
+      </article>
+
+      <article class="tool-card dni-card">
+        <h3>🪪 Formato DNI (Frente y Dorso)</h3>
+        <p>Arma ambos lados del DNI en hoja A4 lista para descargar e imprimir.</p>
+        <form class="tool-form" data-tool="dni_builder" data-title="Generando formato DNI...">
+          <label class="mini-label">Frente (Anverso):
+            <input type="file" name="dni_front" accept="image/*" required>
+          </label>
+          <label class="mini-label">Reverso (Dorso):
+            <input type="file" name="dni_back" accept="image/*">
+          </label>
+          <input type="text" name="dni_name" placeholder="Nombres y apellidos (opcional)">
+          <input type="text" name="dni_number" placeholder="N° de DNI (opcional)">
+          <select name="dni_layout">
+            <option value="standard" selected>Vertical centrado (tamaño DNI)</option>
+            <option value="side_by_side">Lado a lado ampliado</option>
+          </select>
+          <button class="primary accent-btn" type="submit">Generar hoja DNI</button>
+        </form>
+      </article>
+    </div>
+  </section>
 </main>
 
-<!-- SEGUNDA PANTALLA DE CONVERSIÓN Y PROGRESO EN TIEMPO REAL -->
+<!-- SEGUNDA PANTALLA DE CONVERSIÓN Y PROGRESO -->
 <div id="processScreen" class="process-screen" hidden>
   <div class="process-card">
     <div class="process-header">
@@ -130,7 +225,6 @@
       <button id="closeProcessBtn" class="ghost" type="button" title="Cerrar">✕</button>
     </div>
 
-    <!-- PASO A: CONFIGURACIÓN DEL ARCHIVO ARRASTRADO EN LA SEGUNDA PANTALLA -->
     <div id="setupStep" class="setup-step">
       <div class="file-summary-box">
         <div class="file-badge-icon">📄</div>
@@ -147,23 +241,14 @@
           <optgroup label="Documentos">
             <option value="pdf">PDF (.pdf)</option>
             <option value="docx" selected>Word (.docx)</option>
-            <option value="doc">Word Clásico (.doc)</option>
-            <option value="odt">OpenDocument Texto (.odt)</option>
-            <option value="rtf">Texto Enriquecido (.rtf)</option>
             <option value="txt">Texto Plano (.txt)</option>
             <option value="md">Markdown (.md)</option>
             <option value="html">Página Web (.html)</option>
           </optgroup>
           <optgroup label="Hojas de Cálculo y Datos">
             <option value="xlsx">Excel (.xlsx)</option>
-            <option value="xls">Excel 97-2003 (.xls)</option>
             <option value="csv">CSV (.csv)</option>
-            <option value="ods">OpenDocument Hoja (.ods)</option>
             <option value="json">JSON (.json)</option>
-          </optgroup>
-          <optgroup label="Presentaciones">
-            <option value="pptx">PowerPoint (.pptx)</option>
-            <option value="odp">Presentación ODP (.odp)</option>
           </optgroup>
           <optgroup label="Imágenes">
             <option value="jpg">JPG (.jpg)</option>
@@ -174,19 +259,7 @@
             <option value="ico">Icono (.ico)</option>
             <option value="tiff">TIFF (.tiff)</option>
           </optgroup>
-          <optgroup label="Audio">
-            <option value="mp3">Audio MP3 (.mp3)</option>
-            <option value="wav">Audio WAV (.wav)</option>
-            <option value="ogg">Audio OGG (.ogg)</option>
-            <option value="aac">Audio AAC (.aac)</option>
-            <option value="flac">Audio FLAC (.flac)</option>
-          </optgroup>
-          <optgroup label="Video y Empaquetado">
-            <option value="mp4">Video MP4 (.mp4)</option>
-            <option value="webm">Video WEBM (.webm)</option>
-            <option value="mkv">Video MKV (.mkv)</option>
-            <option value="avi">Video AVI (.avi)</option>
-            <option value="mov">Video MOV (.mov)</option>
+          <optgroup label="Empaquetado">
             <option value="zip">Comprimido ZIP (.zip)</option>
           </optgroup>
         </select>
@@ -197,7 +270,6 @@
       </div>
     </div>
 
-    <!-- PASO B: PROGRESO DE 0% A 100% Y DESCARGA -->
     <div id="progressStep" class="progress-step" hidden>
       <div class="ring-wrap">
         <svg class="progress-ring" width="150" height="150">
