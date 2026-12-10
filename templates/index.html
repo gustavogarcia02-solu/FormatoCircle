@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>FormatoCircle PRO · Convertidor Universal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-mark">◉</span> FormatoCircle <b>PRO</b></a>
+  <div class="top-actions">
+    <span class="cap-badge" title="Motores activos">
+      {{ "LO ✓" if capabilities.libreoffice else "LO ✕" }} ·
+      {{ "FFmpeg ✓" if capabilities.ffmpeg else "FFmpeg ✕" }} ·
+      {{ "WebPDF ✓" if capabilities.playwright else "WebPDF Lite" }}
+    </span>
+    <button id="soundToggle" class="ghost" type="button" aria-pressed="true" aria-label="Alternar sonido">🔊</button>
+    <button id="themeToggle" class="ghost" type="button" aria-label="Cambiar tema">🌙</button>
+  </div>
+</header>
+
+<main class="shell">
+  <section class="intro">
+    <p class="eyebrow">CONVERTIDOR UNIVERSAL TODO EN UNO</p>
+    <h1>Todos tus formatos,<br><span>en un solo círculo.</span></h1>
+    <p class="sub">Haz clic en una categoría del círculo, selecciona o arrastra tu archivo aquí mismo y se abrirá la pantalla de conversión al instante.</p>
+  </section>
+
+  <!-- SECCIÓN PRINCIPAL: CÍRCULO CENTRADO INTERACTIVO + ZONA DE ARRASTRE -->
+  <section class="center-stage">
+    <div class="circle-drop-hub" id="dropzone">
+      <div class="wheel" id="wheel">
+        <button class="wheel-item active" data-cat="pdf" style="--i:0" type="button">
+          <span>PDF</span><small>Documentos</small>
+        </button>
+        <button class="wheel-item" data-cat="word" style="--i:1" type="button">
+          <span>W</span><small>Word</small>
+        </button>
+        <button class="wheel-item" data-cat="excel" style="--i:2" type="button">
+          <span>▦</span><small>Excel</small>
+        </button>
+        <button class="wheel-item" data-cat="images" style="--i:3" type="button">
+          <span>▧</span><small>Imágenes</small>
+        </button>
+        <button class="wheel-item" data-cat="media" style="--i:4" type="button">
+          <span>▶</span><small>Audio / Video</small>
+        </button>
+        <button class="wheel-item" data-cat="other" style="--i:5" type="button">
+          <span>＋</span><small>Otros / ZIP</small>
+        </button>
+
+        <div class="wheel-center" id="centerDropBtn" role="button" tabindex="0" title="Haz clic o arrastra tu archivo aquí">
+          <div class="center-icon">↑</div>
+          <strong id="centerTitle">PDF</strong>
+          <span id="centerHint">Arrastra tu archivo aquí<br>o haz clic para subir</span>
+        </div>
+      </div>
+
+      <input id="fileInput" type="file" hidden>
+      <div class="hub-actions">
+        <button id="browseBtn" class="primary big-upload-btn" type="button">
+          📁 Seleccionar o arrastrar archivo
+        </button>
+        <p class="hub-meta">Soporta hasta 250 MB · Documentos, Imágenes, Audio, Video y Comprimidos</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECCIÓN 2: DESCARGAR Y CONVERTIR DESDE ENLACES / SISTEMAS WEB -->
+  <section class="url-grid">
+    <article class="url-card">
+      <div class="url-head">
+        <div class="url-icon">⬇</div>
+        <div>
+          <p class="eyebrow">DESCARGADOR UNIVERSAL DE ENLACES</p>
+          <h2>Subir link de archivo o plataforma</h2>
+          <p>Pega cualquier enlace público (documentos, imágenes, audio o video) y elige en qué formato descargarlo.</p>
+        </div>
+      </div>
+      <form id="urlDownloadForm" class="url-form-stacked">
+        <input id="downloadUrlInput" type="url" placeholder="https://ejemplo.com/archivo o enlace de plataforma..." required>
+        <div class="inline-row">
+          <select id="downloadTargetFormat">
+            <option value="auto">Formato original (Auto)</option>
+            <option value="mp4">Video MP4 (.mp4)</option>
+            <option value="mp3">Audio MP3 (.mp3)</option>
+            <option value="wav">Audio WAV (.wav)</option>
+            <option value="pdf">Documento PDF (.pdf)</option>
+            <option value="jpg">Imagen JPG (.jpg)</option>
+            <option value="png">Imagen PNG (.png)</option>
+            <option value="zip">Archivo ZIP (.zip)</option>
+          </select>
+          <button class="primary" type="submit">Descargar y convertir</button>
+        </div>
+      </form>
+    </article>
+
+    <article class="url-card highlight-card">
+      <div class="url-head">
+        <div class="url-icon web-icon">🌐</div>
+        <div>
+          <p class="eyebrow">CAPTURA INTEGRAL WEB → PDF</p>
+          <h2>Convertir Sistema Web o Página a PDF</h2>
+          <p>Renderiza toda la interfaz, tablas, estilos y contenido desplazable de una página o sistema web público en un PDF completo.</p>
+        </div>
+      </div>
+      <form id="webPdfForm" class="url-form-stacked">
+        <input id="webPdfUrlInput" type="url" placeholder="https://tusistemaweb.com/reporte" required>
+        <div class="inline-row">
+          <label class="check-label">
+            <input id="fullPageCheck" type="checkbox" checked>
+            Capturar página completa con scroll
+          </label>
+          <button class="primary accent-btn" type="submit">Transformar Web a PDF</button>
+        </div>
+      </form>
+    </article>
+  </section>
+
+
+</main>
+
+<!-- SEGUNDA PANTALLA DE CONVERSIÓN Y PROGRESO EN TIEMPO REAL -->
+<div id="processScreen" class="process-screen" hidden>
+  <div class="process-card">
+    <div class="process-header">
+      <span class="eyebrow" id="processTag">CONFIGURAR Y CONVERTIR ARCHIVO</span>
+      <button id="closeProcessBtn" class="ghost" type="button" title="Cerrar">✕</button>
+    </div>
+
+    <!-- PASO A: CONFIGURACIÓN DEL ARCHIVO ARRASTRADO EN LA SEGUNDA PANTALLA -->
+    <div id="setupStep" class="setup-step">
+      <div class="file-summary-box">
+        <div class="file-badge-icon">📄</div>
+        <div class="file-details">
+          <strong id="modalFileName">archivo.pdf</strong>
+          <span id="modalFileMeta">0.00 MB · Listo para convertir</span>
+        </div>
+        <button id="changeFileBtn" class="ghost" type="button">Cambiar archivo</button>
+      </div>
+
+      <div class="modal-controls">
+        <label for="targetFormat">Selecciona el formato al que deseas convertir:</label>
+        <select id="targetFormat">
+          <optgroup label="Documentos">
+            <option value="pdf">PDF (.pdf)</option>
+            <option value="docx" selected>Word (.docx)</option>
+            <option value="doc">Word Clásico (.doc)</option>
+            <option value="odt">OpenDocument Texto (.odt)</option>
+            <option value="rtf">Texto Enriquecido (.rtf)</option>
+            <option value="txt">Texto Plano (.txt)</option>
+            <option value="md">Markdown (.md)</option>
+            <option value="html">Página Web (.html)</option>
+          </optgroup>
+          <optgroup label="Hojas de Cálculo y Datos">
+            <option value="xlsx">Excel (.xlsx)</option>
+            <option value="xls">Excel 97-2003 (.xls)</option>
+            <option value="csv">CSV (.csv)</option>
+            <option value="ods">OpenDocument Hoja (.ods)</option>
+            <option value="json">JSON (.json)</option>
+          </optgroup>
+          <optgroup label="Presentaciones">
+            <option value="pptx">PowerPoint (.pptx)</option>
+            <option value="odp">Presentación ODP (.odp)</option>
+          </optgroup>
+          <optgroup label="Imágenes">
+            <option value="jpg">JPG (.jpg)</option>
+            <option value="png">PNG (.png)</option>
+            <option value="webp">WEBP (.webp)</option>
+            <option value="bmp">BMP (.bmp)</option>
+            <option value="gif">GIF (.gif)</option>
+            <option value="ico">Icono (.ico)</option>
+            <option value="tiff">TIFF (.tiff)</option>
+          </optgroup>
+          <optgroup label="Audio">
+            <option value="mp3">Audio MP3 (.mp3)</option>
+            <option value="wav">Audio WAV (.wav)</option>
+            <option value="ogg">Audio OGG (.ogg)</option>
+            <option value="aac">Audio AAC (.aac)</option>
+            <option value="flac">Audio FLAC (.flac)</option>
+          </optgroup>
+          <optgroup label="Video y Empaquetado">
+            <option value="mp4">Video MP4 (.mp4)</option>
+            <option value="webm">Video WEBM (.webm)</option>
+            <option value="mkv">Video MKV (.mkv)</option>
+            <option value="avi">Video AVI (.avi)</option>
+            <option value="mov">Video MOV (.mov)</option>
+            <option value="zip">Comprimido ZIP (.zip)</option>
+          </optgroup>
+        </select>
+
+        <button id="startConvertBtn" class="primary big-download" type="button">
+          ⚡ Iniciar conversión ahora →
+        </button>
+      </div>
+    </div>
+
+    <!-- PASO B: PROGRESO DE 0% A 100% Y DESCARGA -->
+    <div id="progressStep" class="progress-step" hidden>
+      <div class="ring-wrap">
+        <svg class="progress-ring" width="150" height="150">
+          <circle class="ring-bg" cx="75" cy="75" r="64"></circle>
+          <circle class="ring-fill" id="ringCircle" cx="75" cy="75" r="64"></circle>
+        </svg>
+        <div class="ring-text">
+          <strong id="percentNumber">0%</strong>
+          <span id="ringSub">Iniciando</span>
+        </div>
+      </div>
+
+      <h2 id="processTitle">Convirtiendo tu archivo…</h2>
+      <p id="processMessage" class="process-msg">Preparando motor de conversión…</p>
+
+      <div class="linear-track">
+        <div class="linear-fill" id="linearBar" style="width: 0%"></div>
+      </div>
+
+      <div id="previewBox" class="preview-box" hidden>
+        <iframe id="previewFrame" title="Vista previa del resultado"></iframe>
+      </div>
+
+      <div id="processActions" class="process-actions" hidden>
+        <a id="finalDownloadBtn" class="primary big-download" href="#" download>⬇ Descargar archivo listo</a>
+        <button id="togglePreviewBtn" class="ghost" type="button">👁 Ver contenido generado</button>
+        <button id="newTaskBtn" class="ghost" type="button">Convertir otro archivo</button>
+      </div>
+    </div>
+
+    <div id="processError" class="process-error" hidden></div>
+  </div>
+</div>
+
+<footer>FormatoCircle PRO · Conversión universal de archivos y sistemas web.</footer>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

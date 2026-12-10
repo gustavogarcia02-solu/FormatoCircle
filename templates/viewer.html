@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>{{ display_name }} · Visor FormatoCircle PRO</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body class="viewer-body">
+  <header class="viewer-topbar">
+    <div class="viewer-title-group">
+      <a class="brand" href="/"><span class="brand-mark">◉</span> FormatoCircle <b>PRO</b></a>
+      <span class="viewer-doc-name" title="{{ display_name }}">{{ display_name }} (.{{ ext.upper() }})</span>
+    </div>
+    <div class="viewer-actions">
+      <a class="primary" href="{{ download_url }}" download="{{ display_name }}">⬇ Descargar</a>
+      <button id="printBtn" class="primary accent-btn" type="button" onclick="window.print()">🖨 Imprimir</button>
+      <button id="zoomOutBtn" class="ghost" type="button" title="Alejar">A-</button>
+      <button id="zoomInBtn" class="ghost" type="button" title="Acercar">A+</button>
+    </div>
+  </header>
+
+  <main class="viewer-main">
+    <div class="mobile-tip-banner">
+      <b>En tu celular o WhatsApp:</b> Usa <b>Descargar</b> para guardar el archivo en tu teléfono o <b>Imprimir</b> para enviarlo a impresora o PDF. Si tu celular pregunta con qué app abrir formatos, elige el navegador o esta vista.
+    </div>
+
+    <div id="viewerStage" class="viewer-stage">
+      {% if ext in ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] %}
+        <img id="viewerImg" src="{{ preview_url }}" alt="{{ display_name }}">
+      {% elif ext in ['mp4', 'webm', 'mov', 'mkv'] %}
+        <video controls playsinline src="{{ preview_url }}"></video>
+      {% elif ext in ['mp3', 'wav', 'ogg', 'aac', 'm4a'] %}
+        <div class="audio-player-card">
+          <h3>Reproducir audio</h3>
+          <audio controls src="{{ preview_url }}"></audio>
+        </div>
+      {% else %}
+        <iframe id="viewerFrame" src="{{ preview_url }}" title="{{ display_name }}"></iframe>
+      {% endif %}
+    </div>
+  </main>
+
+  <script>
+    let scale = 1;
+    const stage = document.getElementById("viewerStage");
+    document.getElementById("zoomInBtn")?.addEventListener("click", () => {
+      scale = Math.min(2, +(scale + 0.15).toFixed(2));
+      stage.style.transform = `scale(${scale})`;
+      stage.style.transformOrigin = "top center";
+    });
+    document.getElementById("zoomOutBtn")?.addEventListener("click", () => {
+      scale = Math.max(0.7, +(scale - 0.15).toFixed(2));
+      stage.style.transform = `scale(${scale})`;
+      stage.style.transformOrigin = "top center";
+    });
+  </script>
+</body>
+</html>
